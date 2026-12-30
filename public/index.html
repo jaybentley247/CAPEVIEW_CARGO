@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/logo-mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="CAPEVIEW CARGO &amp; LOGISTICS — road, ocean, air and rail freight with real-time shipment tracking."
+    />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    />
+    <script>
+      // Apply a saved Light/Dark choice before first paint (System is the default).
+      (function () {
+        try {
+          var t = localStorage.getItem("capeviewCargoLogisticsTheme");
+          if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <title>CAPEVIEW CARGO &amp; LOGISTICS</title>
+    <style>
+      /* Startup loader. Inline so it shows before the app's CSS/JS arrive. */
+      #app-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: grid;
+        place-items: center;
+        background: #f7f7f5;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) #app-loader { background: #0b0c0e; }
+      }
+      :root[data-theme="dark"] #app-loader { background: #0b0c0e; }
+      #app-loader.is-done { opacity: 0; visibility: hidden; }
+      .app-loader-inner { display: grid; justify-items: center; gap: 14px; color: #3f4045; }
+      #ldr-globe { display: block; width: min(340px, 84vw, 52vh); height: auto; aspect-ratio: 1; }
+      .ldr-hud {
+        width: min(320px, 84vw);
+        display: grid;
+        gap: 7px;
+        font: 600 11px/1.3 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+        letter-spacing: 0.06em;
+      }
+      .ldr-row { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+      .ldr-row.dim { opacity: 0.65; }
+      #ldr-pct { color: #dc2626; }
+      .app-loader-logo img { display: block; height: 52px; width: auto; }
+      /* Dark lettering on light, white lettering on dark. */
+      .app-loader-logo .on-dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .app-loader-logo .on-light { display: none; }
+        :root:not([data-theme="light"]) .app-loader-logo .on-dark { display: block; }
+      }
+      :root[data-theme="dark"] .app-loader-logo .on-light { display: none; }
+      :root[data-theme="dark"] .app-loader-logo .on-dark { display: block; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .app-loader-inner { color: #f2f3f5; }
+        :root:not([data-theme="light"]) #ldr-pct { color: #f87171; }
+      }
+      :root[data-theme="dark"] .app-loader-inner { color: #f2f3f5; }
+      :root[data-theme="dark"] #ldr-pct { color: #f87171; }
+      .app-loader-bar { height: 3px; border-radius: 3px; overflow: hidden; background: rgba(127, 127, 127, 0.25); }
+      #ldr-fill {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #dc2626, #f59e0b);
+        transform: scaleX(0);
+        transform-origin: left;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-loader" role="status" aria-label="Loading CAPEVIEW CARGO &amp; LOGISTICS">
+      <div class="app-loader-inner">
+        <div class="app-loader-logo">
+          <img class="on-light" src="%PUBLIC_URL%/logo.svg" alt="CAPEVIEW CARGO &amp; LOGISTICS" />
+          <img class="on-dark" src="%PUBLIC_URL%/logo-dark.svg" alt="" aria-hidden="true" />
+        </div>
+        <canvas id="ldr-globe" width="340" height="340" aria-hidden="true"></canvas>
+        <div class="ldr-hud" aria-hidden="true">
+          <div class="ldr-row"><span id="ldr-route"></span><span id="ldr-pct"></span></div>
+          <div class="app-loader-bar"><span id="ldr-fill"></span></div>
+          <div class="ldr-row dim"><span>LAT <span id="ldr-lat"></span></span><span>LON <span id="ldr-lon"></span></span></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Startup loader: a live dotted globe with a plane flying between cargo
+      // hubs. Plain canvas, no libraries, so it runs before the app's JS loads.
+      // src/index.js hides it after window.LOADER_MIN_MS.
+      (function () {
+        window.LOADER_MIN_MS = 3200;
+        var box = document.getElementById("app-loader");
+        var canvas = document.getElementById("ldr-globe");
+        var ctx = canvas && canvas.getContext && canvas.getContext("2d");
+        if (!ctx) return;
+        var el = function (id) { return document.getElementById(id); };
+        var RAD = Math.PI / 180, SIZE = 340, C = SIZE / 2, R = 112;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = canvas.height = SIZE * dpr;
+        ctx.scale(dpr, dpr);
+
+        var attr = document.documentElement.getAttribute("data-theme");
+        var dark = attr ? attr === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var INK = dark ? "255,255,255" : "40,44,52";
+        var RED = dark ? "239,68,68" : "220,38,38";
+        var AMBER = dark ? "251,191,36" : "217,119,6";
+
+        function vec(lat, lon) {
+          var c = Math.cos(lat * RAD);
+          return [c * Math.sin(lon * RAD), Math.sin(lat * RAD), c * Math.cos(lon * RAD)];
+        }
+
+        // World land mask: 144 x 72 cells of 2.5 degrees, 1 bit each (Natural Earth).
+        var mask = atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAD/////AAAAAAAIAAAAAAAAAEH/f//8AB8AAAAMAAAAAAAAA6b8P//8AAAAAgAX4AYAAAAADgO8Af/8AAAACAP/+IIAAAEAD/O/gP/4AACAEG/////gAg////vt4H/gAAf4H////////9/////4+H8HAB///////////A/////YcHwGAH///////////A////+BwDgAAPn////////74AeB//+B+AAAAPn///////4CAAIAf//h/AAACHP///////gOAAAAP//7/gAAPH////////wMAAAAH////wAAD/////////8AAAAAD///84AAB/////////wAAAAAD////AAAB///3/////gAAAAAD///wAAAF++Dn/////MAAAAAD///wAAAPl//3////8IAAAAAB///AAAAPAp/3////IIAAAAAB///AAAAG8Af/////MwAAAAAA//+AAAAH+AP/////DAAAAAAAf/8AAAAP/v//////gAAAAAAAP8EAAAAf///v////gAAAAAAAD4EAAAA////z////AAAAAAAAB4AAAAA///3+H//+gAAAAAAAA4jAAAB///7/D+f4AAAAAAAAA9gQAAB///7+B8fgAAAAAAAAAPgAAAB///94B4PggAAAAAAAAA4AAAB////gAwHwgAAAAAAAAAY4AAA////QAwFgQAAAAAAAAAP/AAAf///wAYEAYAAAAAAAAAB/wAAf///wAACCAAAAAAAAAAB/8AAAD//gAAOGAAAAAAAAAAD/8AAAD//AAAHOAAAAAAAAAAD//AAAD/+AAADOhAAAAAAAAAD//4AAD/8AAABAh8AAAAAAAAD//8AAB/8AAAAgAeAAAAAAAAD//8AAB/8AAAAAAJAAAAAAAAB//4AAB/8AAAAAAAAAAAAAAAB//4AAB/8QAAAADkAAAAAAAAA//4AAB/8wAAAAfsAAAAAAAAAP/wAAB/4wAAAAf+AAAAAAAAAP/wAAB/xgAAAD//AAAAAAAAAP/AAAA/xgAAAH//gAAAAAAAAP+AAAA/gAAAAH//gAAAAAAAAf8AAAA/gAAAAD//gAAAAAAAAf8AAAAfAAAAAD//gAAAAAAAAf4AAAAeAAAAADg/gAAAAAAAAfgAAAAAAAAAAAAPAAAAAAAAA/AAAAAAAAAAAAAGACAAAAAAA+AAAAAAAAAAAAACAEAAAAAAA8AAAAAAAAAAAAAAAIAAAAAAA4AAAAAAAAAAAAAAAQAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAOAABMDgAAAAAAAAAEAAAAAAT/8f////wAAAAAAAA+AAAH////9//////wAAABAf//AAA////////////wAAf////4AAf////////////AAX////+ADD/////////////AAB//////HP////////////+AEB/////////////////////4////////////////////////////////////////////////");
+        var land = [];
+        for (var row = 0; row < 72; row++) {
+          var lat = 88.75 - row * 2.5;
+          var n = Math.max(1, Math.round(144 * Math.cos(lat * RAD)));
+          for (var k = 0; k < n; k++) {
+            var bit = row * 144 + Math.floor(((k + 0.5) / n) * 144);
+            if ((mask.charCodeAt(bit >> 3) >> (7 - (bit & 7))) & 1) land.push(vec(lat, ((k + 0.5) / n) * 360 - 180));
+          }
+        }
+
+        var HUBS = [["NEW YORK", 40.6, -73.8], ["LONDON", 51.5, -0.5], ["DUBAI", 25.2, 55.4],
+          ["SINGAPORE", 1.4, 104], ["TOKYO", 35.8, 140.4], ["LOS ANGELES", 33.9, -118.4]];
+        var hubs = HUBS.map(function (h) { return vec(h[1], h[2]); });
+        var LEG_MS = 1600;
+
+        // Point on the great circle from a to b; the arc rises in the middle.
+        function along(a, b, t) {
+          var w = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), s = Math.sin(w);
+          var p = Math.sin((1 - t) * w) / s, q = Math.sin(t * w) / s, up = 1 + 0.16 * Math.sin(Math.PI * t);
+          return [(a[0] * p + b[0] * q) * up, (a[1] * p + b[1] * q) * up, (a[2] * p + b[2] * q) * up];
+        }
+
+        var cam = null, sl, cl, sp, cp;
+        function look(lat, lon) {
+          sl = Math.sin(lon * RAD); cl = Math.cos(lon * RAD); sp = Math.sin(lat * RAD); cp = Math.cos(lat * RAD);
+        }
+        // World vector -> [screen x, screen y, depth]; depth > 0 faces the viewer.
+        function project(v) {
+          var x = v[0] * cl - v[2] * sl, z = v[0] * sl + v[2] * cl;
+          return [C + R * x, C - R * (v[1] * cp - z * sp), v[1] * sp + z * cp];
+        }
+        function visible(p) { return p[2] > 0 || Math.hypot(p[0] - C, p[1] - C) > R; }
+        function circle(r, style, width) {
+          ctx.beginPath(); ctx.arc(C, C, r, 0, 7); ctx.strokeStyle = style; ctx.lineWidth = width; ctx.stroke();
+        }
+        function curve(points, style, width) {
+          ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
+          var pen = false;
+          points.forEach(function (v) {
+            var p = project(v);
+            if (!visible(p)) { pen = false; return; }
+            if (pen) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+            pen = true;
+          });
+          ctx.stroke();
+        }
+        var grid = [], g, d, line;
+        for (g = -60; g <= 60; g += 30) { for (line = [], d = -180; d <= 180; d += 6) line.push(vec(g, d)); grid.push(line); }
+        for (g = -180; g < 180; g += 30) { for (line = [], d = -84; d <= 84; d += 6) line.push(vec(d, g)); grid.push(line); }
+
+        function deg(v, pos, neg, width) { return Math.abs(v).toFixed(2).padStart(width, "0") + "\u00b0" + (v < 0 ? neg : pos); }
+
+        function draw(ms, dt) {
+          var step = ms / LEG_MS, i = Math.floor(step) % hubs.length, j = (i + 1) % hubs.length, t = step % 1;
+          var a = hubs[i], b = hubs[j], plane = along(a, b, t), len = Math.hypot(plane[0], plane[1], plane[2]);
+          var lat = Math.asin(plane[1] / len) / RAD, lon = Math.atan2(plane[0], plane[2]) / RAD;
+
+          // The camera follows the plane, so it is always on the near side.
+          if (!cam) cam = [lat * 0.6, lon - 25];
+          var ease = Math.min(1, dt / 380);
+          cam[0] += (lat * 0.6 - cam[0]) * ease;
+          cam[1] += (((lon - cam[1] + 540) % 360 + 360) % 360 - 180) * ease;
+          look(cam[0], cam[1]);
+
+          ctx.clearRect(0, 0, SIZE, SIZE);
+          var glow = ctx.createRadialGradient(C, C, R * 0.85, C, C, R * 1.35);
+          glow.addColorStop(0, "rgba(" + RED + ",0.22)"); glow.addColorStop(1, "rgba(" + RED + ",0)");
+          ctx.fillStyle = glow; ctx.fillRect(0, 0, SIZE, SIZE);
+          var ball = ctx.createRadialGradient(C - 40, C - 45, 10, C, C, R);
+          ball.addColorStop(0, dark ? "#23262e" : "#ffffff"); ball.addColorStop(1, dark ? "#0e1013" : "#e6e7ea");
+          ctx.beginPath(); ctx.arc(C, C, R, 0, 7); ctx.fillStyle = ball; ctx.fill();
+          circle(R, "rgba(" + RED + ",0.55)", 1);
+
+          grid.forEach(function (l) { curve(l, "rgba(" + INK + ",0.08)", 0.7); });
+          land.forEach(function (v) {
+            var p = project(v);
+            if (p[2] <= 0) return;
+            ctx.fillStyle = "rgba(" + INK + "," + (0.2 + 0.65 * p[2]).toFixed(2) + ")";
+            var s = 1 + 0.9 * p[2];
+            ctx.fillRect(p[0] - s / 2, p[1] - s / 2, s, s);
+          });
+
+          // Instrument ring: ticks, a radar sweep and two counter-rotating arcs.
+          for (var q = 0; q < 72; q++) {
+            var an = q * 5 * RAD, r1 = q % 6 ? 150 : 146;
+            ctx.beginPath(); ctx.moveTo(C + r1 * Math.cos(an), C + r1 * Math.sin(an));
+            ctx.lineTo(C + 154 * Math.cos(an), C + 154 * Math.sin(an));
+            ctx.strokeStyle = "rgba(" + INK + "," + (q % 6 ? 0.18 : 0.45) + ")"; ctx.lineWidth = 1; ctx.stroke();
+          }
+          var spin = ms / 900;
+          for (var w = 0; w < 24; w++) {
+            ctx.beginPath(); ctx.arc(C, C, 140, spin - (w + 1) * 0.05, spin - w * 0.05);
+            ctx.strokeStyle = "rgba(" + RED + "," + (0.75 * (1 - w / 24)).toFixed(2) + ")"; ctx.lineWidth = 2.5; ctx.stroke();
+          }
+          ctx.strokeStyle = "rgba(" + AMBER + ",0.7)"; ctx.lineWidth = 1.5;
+          [0, Math.PI].forEach(function (o) { ctx.beginPath(); ctx.arc(C, C, 162, o - spin * 0.6, o - spin * 0.6 + 0.7); ctx.stroke(); });
+
+          hubs.forEach(function (h, x) {
+            var p = project(h);
+            if (p[2] <= 0.05) return;
+            var on = x === i || x === j, pulse = (ms / 900 + x * 0.3) % 1;
+            ctx.beginPath(); ctx.arc(p[0], p[1], on ? 3 : 2, 0, 7); ctx.fillStyle = "rgb(" + RED + ")"; ctx.fill();
+            if (on) {
+              ctx.beginPath(); ctx.arc(p[0], p[1], 3 + 11 * pulse, 0, 7);
+              ctx.strokeStyle = "rgba(" + RED + "," + (1 - pulse).toFixed(2) + ")"; ctx.lineWidth = 1.2; ctx.stroke();
+            }
+          });
+
+          // Planned route (dashed), then the flown part as a fading trail.
+          var route = [];
+          for (var u = 0; u <= 40; u++) route.push(along(a, b, u / 40));
+          ctx.setLineDash([3, 4]); curve(route, "rgba(" + INK + ",0.45)", 1); ctx.setLineDash([]);
+          for (var m = 0; m < 30; m++) {
+            var t1 = t - m * 0.02;
+            if (t1 <= 0) break;
+            curve([along(a, b, Math.max(0, t1 - 0.02)), along(a, b, t1)], "rgba(" + AMBER + "," + (1 - m / 30).toFixed(2) + ")", 2.6 - m * 0.05);
+          }
+
+          var at = project(plane), from = project(along(a, b, Math.max(0, t - 0.01))), to = project(along(a, b, Math.min(1, t + 0.01)));
+          ctx.save();
+          ctx.translate(at[0], at[1]);
+          ctx.rotate(Math.atan2(to[1] - from[1], to[0] - from[0]));
+          ctx.shadowColor = "rgba(" + AMBER + ",0.9)"; ctx.shadowBlur = 12;
+          ctx.fillStyle = dark ? "#ffffff" : "#16181d";
+          ctx.fill(PLANE);
+          ctx.restore();
+
+          el("ldr-route").textContent = HUBS[i][0] + " \u2192 " + HUBS[j][0];
+          el("ldr-lat").textContent = deg(lat, "N", "S", 5);
+          el("ldr-lon").textContent = deg(lon, "E", "W", 6);
+        }
+
+        // Top view of a jet, nose pointing right.
+        var PLANE = new Path2D("M15 0 C15 -1.6 12 -2.2 9 -2.2 L4 -2.2 L-3 -13 L-6 -13 L-2.5 -2.2 L-8.500 -1.800 L-11.500 -5.500 L-13.500 -5.500 L-12 0 L-13.500 5.500 L-11.500 5.500 L-8.500 1.800 L-2.500 2.200 L-6 13 L-3 13 L4 2.200 L9 2.200 C12 2.200 15 1.600 15 0 Z");
+
+        var began = performance.now(), last = began;
+        function frame(now) {
+          if (!box.isConnected) return; // removed by the app: stop animating
+          now = Math.max(now, last);
+          draw(now - began + 350, now - last);
+          last = now;
+          // Holds at 99% on slow connections until the app is actually ready.
+          var pct = box.classList.contains("is-done") ? 100 : Math.min(99, Math.round((now / window.LOADER_MIN_MS) * 100));
+          el("ldr-pct").textContent = String(pct).padStart(3, "0") + "%";
+          el("ldr-fill").style.transform = "scaleX(" + pct / 100 + ")";
+          if (!still) requestAnimationFrame(frame);
+        }
+        if (still) { draw(LEG_MS * 0.5, 1); el("ldr-pct").textContent = ""; el("ldr-fill").style.transform = "none"; }
+        else requestAnimationFrame(frame);
+      })();
+    </script>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
