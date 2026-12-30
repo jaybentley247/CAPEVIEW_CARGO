@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ADMIN_AUTH_KEY } from "./adminConfig";
 import { adminFetch } from "./api";
+import WhatsAppSettings from "./WhatsAppSettings";
 import ThemeSwitch from "./ThemeSwitch";
 import Logo from "./Logo";
 import { STATUS_OPTIONS, formatDateTime } from "./shipmentStages";
@@ -2052,6 +2053,8 @@ export default function AdminDashboard() {
             }}
             onCancel={() => setActiveNav("dashboard")}
           />
+        ) : activeNav === "settings" ? (
+          <WhatsAppSettings />
         ) : (
           <>
             <div className="ad-metrics">

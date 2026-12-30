@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Mail, MapPin } from "lucide-react";
 import NavBar from "./NavBar";
 import { API_BASE } from "./api";
 
@@ -199,14 +199,7 @@ export default function ContactPage() {
                   <span className="icon-tile"><Mail size={18} /></span>
                   <span>
                     <span className="ct-item-label">Email</span>
-                    <span className="ct-item-value">info@capeviewcargo.com</span>
-                  </span>
-                </div>
-                <div className="ct-item">
-                  <span className="icon-tile"><Phone size={18} /></span>
-                  <span>
-                    <span className="ct-item-label">Phone</span>
-                    <a className="ct-item-value ct-item-link" href="tel:+18622920271">+1 (862) 292-0271</a>
+                    <a className="ct-item-value ct-item-link" href="mailto:info@capeviewcargo.com">info@capeviewcargo.com</a>
                   </span>
                 </div>
                 <div className="ct-item">

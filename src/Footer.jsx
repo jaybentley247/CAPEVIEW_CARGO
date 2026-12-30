@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Logo from "./Logo";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
 
 const footerStyles = `
   .ft {
@@ -124,11 +124,7 @@ export default function Footer() {
               </div>
               <div className="ft-contact-item">
                 <span className="ft-contact-icon"><Mail size={18} /></span>
-                <span className="ft-contact-text">info@capeviewcargo.com</span>
-              </div>
-              <div className="ft-contact-item">
-                <span className="ft-contact-icon"><Phone size={18} /></span>
-                <a className="ft-contact-text ft-contact-link" href="tel:+18622920271">+1 (862) 292-0271</a>
+                <a className="ft-contact-text ft-contact-link" href="mailto:info@capeviewcargo.com">info@capeviewcargo.com</a>
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
-import { Mail, MapPin, Menu, Phone, X } from "lucide-react";
+import { Mail, MapPin, Menu, X } from "lucide-react";
 import ThemeSwitch from "./ThemeSwitch";
 import Logo from "./Logo";
 
@@ -155,11 +155,8 @@ export default function NavBar() {
       <div className="nv-top">
         <div className="container">
           <span className="nv-top-group">
-            <span className="nv-top-item">
+            <a className="nv-top-item" href="mailto:info@capeviewcargo.com">
               <Mail size={13} /> info@capeviewcargo.com
-            </span>
-            <a className="nv-top-item" href="tel:+18622920271">
-              <Phone size={13} /> +1 (862) 292-0271
             </a>
           </span>
           <span className="nv-top-item nv-address">

@@ -10,6 +10,7 @@ import ContactPage from "./ContactPage";
 import AboutPage from "./AboutPage";
 import ServicesPage from "./ServicesPage";
 import ChatWidget from "./ChatWidget";
+import WhatsAppWidget from "./WhatsAppWidget";
 import Footer from "./Footer";
 import AdminDashboard from "./AdminDashboard";
 import AdminLogin from "./AdminLogin";
@@ -37,6 +38,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <BrowserRouter>
     <ChatWidget />
+    <WhatsAppWidget />
     <Routes>
       <Route path="/" element={<CapeviewCargoLogistics />} />
       <Route path="/about" element={<AboutPage />} />
